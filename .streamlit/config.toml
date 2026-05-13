@@ -1,0 +1,15 @@
+#
+# Streamlit theme config for a modern "nutrition app" look.
+# This is global UI theming; component-level polish is in `app/streamlit_app.py` CSS.
+#
+[theme]
+base = "light"
+# MyPlate.food–inspired marketing: charcoal primary actions, airy neutrals (see https://myplate.food/).
+primaryColor = "#1e293b"
+backgroundColor = "#fafafa"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#111827"
+font = "sans serif"
+
+[server]
+headless = true

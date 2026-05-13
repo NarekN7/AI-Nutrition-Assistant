@@ -1,0 +1,11 @@
+{
+  "fdcId": 991002,
+  "description": "Chicken, breast, meat only, roasted (demo seed — not an official FDC ID)",
+  "foodNutrients": [
+    {"nutrient": {"id": 1008, "name": "Energy"}, "amount": 165},
+    {"nutrient": {"id": 1003, "name": "Protein"}, "amount": 31.0},
+    {"nutrient": {"id": 1005, "name": "Carbohydrate, by difference"}, "amount": 0.0},
+    {"nutrient": {"id": 1004, "name": "Total lipid (fat)"}, "amount": 3.6},
+    {"nutrient": {"id": 1079, "name": "Fiber, total dietary"}, "amount": 0.0}
+  ]
+}

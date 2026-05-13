@@ -1,0 +1,2 @@
+# Optional: generate the final-project pitch deck (editable .pptx)
+python-pptx>=0.6.23
