@@ -32,6 +32,13 @@ class VisionAgentOutput(BaseModel):
         description="Visible context, e.g. plate size, cooking method",
     )
     notes: str = ""
+    user_total_meal_grams: float | None = Field(
+        default=None,
+        description="Optional user anchor: all line grams scaled to this meal total",
+    )
+    grams_sum_before_anchor: float | None = None
+    grams_sum_after_anchor: float | None = None
+    portion_anchor_applied: bool = False
 
 
 class PerFoodNutrients(BaseModel):

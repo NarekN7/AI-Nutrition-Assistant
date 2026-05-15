@@ -129,6 +129,7 @@ def _preload_hf_models() -> None:
 def _init_state() -> None:
     defaults = {
         "meal_context": "",
+        "user_total_meal_grams": None,
         "vision_json": None,
         "foods_rows": [],
         "nutrition_out": None,
@@ -506,7 +507,10 @@ def main() -> None:
 
     if step == "Photo":
         st.subheader("Photo")
-        st.caption("Upload a clear plate photo, add optional context, then analyze.")
+        st.caption(
+            "Upload a clear plate photo. Optional text and total weight help the vision model "
+            "(especially when the camera is very close or far from the plate)."
+        )
         if st.session_state.pop("show_analysis_ok", False):
             n = len(st.session_state.get("foods_rows") or [])
             st.success(
@@ -520,7 +524,7 @@ def main() -> None:
                     """
 <div class="fce-empty">
   <p class="fce-empty-title">Start with a photo</p>
-  <p class="fce-empty-body">Upload a JPG, PNG, or WEBP below. You can add a short phrase in the optional field to steer the vision model.</p>
+  <p class="fce-empty-body">Upload a JPG, PNG, or WEBP below. Optional context and total meal weight (grams) improve estimates when framing is ambiguous.</p>
 </div>
 """,
                     unsafe_allow_html=True,
@@ -534,6 +538,26 @@ def main() -> None:
             )
             meal_context = (st.session_state.get("meal_ctx_input") or "").strip()
             st.session_state.meal_context = meal_context
+
+            st.number_input(
+                "Optional total meal weight (grams)",
+                min_value=0.0,
+                value=float(st.session_state.get("user_total_meal_grams") or 0.0),
+                step=1.0,
+                format="%.1f",
+                key="total_meal_grams_input",
+                help=(
+                    "If set (> 0), the vision step asks the model for relative portions, then scales "
+                    "all food lines so their grams sum to this total. Useful when zoom makes portions ambiguous."
+                ),
+            )
+            total_meal_grams: float | None = None
+            _tg = float(st.session_state.get("total_meal_grams_input") or 0.0)
+            if _tg > 0:
+                total_meal_grams = _tg
+                st.session_state.user_total_meal_grams = _tg
+            else:
+                st.session_state.user_total_meal_grams = None
 
             up = st.file_uploader("Upload a food photo", type=["jpg", "jpeg", "png", "webp"])
             if up is not None:
@@ -569,6 +593,7 @@ def main() -> None:
                             out = run_vision_agent(
                                 photo_bytes,
                                 meal_context=meal_context,
+                                total_meal_grams=total_meal_grams,
                                 model=mid or None,
                                 temperature=0.0,
                             )
@@ -577,6 +602,11 @@ def main() -> None:
                                 {"name": f.name, "estimated_grams": f.estimated_grams}
                                 for f in out.foods
                             ]
+                            if out.portion_anchor_applied and out.user_total_meal_grams:
+                                status.write(
+                                    f"Portions anchored to **{out.user_total_meal_grams:.1f} g** total "
+                                    f"(model sum before scaling: **{out.grams_sum_before_anchor or 0:.1f} g**)."
+                                )
                             if not out.foods:
                                 status.update(label="Finished (no foods detected)", state="complete")
                                 st.warning(
@@ -591,7 +621,17 @@ def main() -> None:
                         st.error(f"Could not analyze the photo: {e}")
 
             if st.session_state.foods_rows:
-                st.markdown("**Foods from your photo** (edit under **Foods & grams** if needed)")
+                _sum_g = sum(float(r.get("estimated_grams") or 0) for r in st.session_state.foods_rows)
+                st.markdown(
+                    f"**Foods from your photo** — line grams sum to **{_sum_g:.1f} g** "
+                    "(edit under **Foods & grams** if needed)"
+                )
+                vj = st.session_state.get("vision_json") or {}
+                if vj.get("portion_anchor_applied") and vj.get("user_total_meal_grams"):
+                    st.caption(
+                        f"Scaled to your total anchor of {vj['user_total_meal_grams']:.1f} g "
+                        f"(vision estimate before anchor: {vj.get('grams_sum_before_anchor', '—')} g)."
+                    )
                 st.dataframe(
                     st.session_state.foods_rows,
                     use_container_width=True,

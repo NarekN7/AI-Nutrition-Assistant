@@ -21,3 +21,6 @@ data/cache/
 
 # OS
 .DS_Store
+
+# Local logs (not part of deliverables)
+logs/
